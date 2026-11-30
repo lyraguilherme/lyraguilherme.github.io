@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="490" viewBox="0 0 900 490" role="img" aria-labelledby="title desc">
+  <title id="title">DGX BasePOD: 16 H100 Nodes</title>
+  <desc id="desc">Two QM9700 switches each have 32 OSFP sockets. Sixteen sockets per switch are used for 16 twin-port DACs between the switches. The other 16 sockets on each switch serve the same 16 DGX H100 nodes. Each node has four 200 Gbps links to each switch.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #edf2f7; }
+    .title { font-size: 28px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #b7c5d5; }
+    .label { font-size: 18px; font-weight: 650; }
+    .blue { fill: #a8dbfb; }
+    .green { fill: #c5ed91; }
+  </style>
+  <rect width="900" height="490" rx="20" fill="#101822"/>
+  <text x="450" y="49" text-anchor="middle" class="title">DGX BasePOD: 16 H100 Nodes</text>
+  <text x="450" y="77" text-anchor="middle" class="sub">NDR200 compute fabric only</text>
+  <g fill="none" stroke-width="3">
+    <path d="M281 161H619" stroke="#b6e679"/>
+    <path d="M168 204V322H293V345 M732 204V322H607V345" stroke="#79c4f1"/>
+  </g>
+  <g fill="#1a2939" stroke="#425b73" stroke-width="1.5">
+    <rect x="55" y="113" width="226" height="91" rx="12"/>
+    <rect x="619" y="113" width="226" height="91" rx="12"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="168" y="150" class="label">QM9700 · Switch A</text><text x="168" y="178" class="sub">32 physical OSFP sockets</text>
+    <text x="732" y="150" class="label">QM9700 · Switch B</text><text x="732" y="178" class="sub">32 physical OSFP sockets</text>
+    <text x="450" y="144" class="label green">16 twin-port DACs</text>
+    <text x="450" y="187" class="sub">16 sockets used on each switch</text>
+    <text x="308" y="265" class="label blue">16 server-facing sockets</text>
+    <text x="308" y="294" class="sub">4 × 200 Gbps per node</text>
+    <text x="592" y="265" class="label blue">16 server-facing sockets</text>
+    <text x="592" y="294" class="sub">4 × 200 Gbps per node</text>
+  </g>
+  <rect x="196" y="345" width="508" height="83" rx="12" fill="#1a2939" stroke="#79c4f1" stroke-width="1.5"/>
+  <g text-anchor="middle">
+    <text x="450" y="378" class="label">One shared group of 16 DGX H100 nodes</text>
+    <text x="450" y="405" class="sub">8 × 200 Gbps per node across both switches</text>
+    <text x="450" y="462" class="sub">Per switch: 32 sockets = 16 inter-switch + 16 server-facing</text>
+  </g>
+</svg>

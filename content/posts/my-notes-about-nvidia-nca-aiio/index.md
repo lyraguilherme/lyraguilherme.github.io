@@ -111,16 +111,7 @@ This example comes from **§3.3 and Table 6** of NVIDIA's March 2023 DGX BasePOD
 
 ## How the Two Switches Are Wired
 
-{{< mermaid >}}
-flowchart TB
-    A["Switch A · QM9700<br/>32 OSFP sockets"]
-    B["Switch B · QM9700<br/>32 OSFP sockets"]
-    N["Same 16 DGX H100 nodes<br/>8 × 200 Gbps compute links per node"]
-
-    A ---|"16 twin-port DACs<br/>16 sockets on each switch"| B
-    A ---|"16 server-facing sockets<br/>4 × 200 Gbps per node"| N
-    B ---|"16 server-facing sockets<br/>4 × 200 Gbps per node"| N
-{{< /mermaid >}}
+![Two QM9700 switches connect to each other with 16 twin-port DACs and to the same 16 DGX H100 nodes with four 200 Gbps links per node from each switch.](basepod-topology.svg)
 
 The node box represents **one group of 16 servers**, not a separate group per switch. The diagram groups the links rather than drawing every cable.
 
