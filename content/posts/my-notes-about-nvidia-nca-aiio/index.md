@@ -80,7 +80,7 @@ If a job scales well inside one DGX H100 but slows down once I add servers, and 
 
 ## Compute, Storage, and Management Networks
 
-Suppose I need several GPU servers to train on a shared dataset. First I check whether the model and its training state fit in GPU memory. Then I check whether CPU preprocessing, host memory, and storage can feed the GPUs, and whether the network can carry the collective traffic. I also check the **PCIe topology**: the path between a GPU and a network adapter inside the host matters, not just the speed of the fabric outside it. There's no point buying more accelerators if the current ones spend their time waiting for the next batch.
+When several GPU servers train on a shared dataset, the model and its training state have to fit in the GPU memory available under the chosen training strategy. During training, storage supplies the data, CPUs preprocess it, and host memory buffers batches before they reach the GPUs. The servers also exchange data through collective operations. That traffic travels over PCIe between each GPU and its network adapter, so the path inside the server can limit throughput even when the network between servers has bandwidth to spare. If the GPUs spend much of their time waiting for batches or for other GPUs to finish exchanging data, adding more accelerators won’t necessarily make training faster.
 
 | Traffic or access | What I'd account for |
 |---|---|
