@@ -1,6 +1,6 @@
 ---
 title: 'My notes about NVIDIA NCA-AIIO'
-date: 2026-11-27T08:43:32-03:00
+date: 2026-11-29T08:45:00-03:00
 draft: false
 tags:
    - NVIDIA
