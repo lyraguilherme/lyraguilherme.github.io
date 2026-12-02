@@ -69,7 +69,22 @@ For the visual inspection example, the flow is: **collect and split data → fin
 
 ## Why GPUs Need to Talk to Each Other
 
-With **data parallelism**, each GPU holds a copy of the model but sees a different slice of the training batch. That means each GPU computes gradients from different examples. An **all-reduce** combines those gradients and gives every GPU the same result, so all copies of the model stay in sync when they update their weights. **NCCL** is NVIDIA’s library for collective operations like all-reduce and all-gather.
+The **loss** measures how far the model's predictions are from the desired results. The **gradient** is the set of derivatives of the loss with respect to the model's weights. For each weight, the derivative tells how the loss would respond to a small increase in that weight. **Backpropagation** computes those derivatives; the **optimizer** uses them to decide how to update the weights. The gradient is not the update itself.
+
+With **data parallelism**, each GPU starts with the same weights but processes a different slice of the training batch. Each computes a **local gradient** from its own examples. If the GPUs process the same number of examples and each computes a mean loss, averaging their local gradients gives the gradient for the full batch.
+
+For example, suppose two GPUs compute local gradients of `+0.2` and `-0.6` for the same weight. A sum **all-reduce** returns `-0.4` to both GPUs. Dividing by two gives `-0.2` on both. With the same starting weights and optimizer state, both GPUs can now take the same optimizer step. This happens for the gradient tensors, not just one weight.
+
+**NCCL** is NVIDIA's library for GPU collectives. It moves and combines tensors; it doesn't compute the gradients or update the model. All-reduce is common when each GPU keeps a full model copy, but it isn't the only way to synchronize training.
+
+| Collective | What each GPU gets |
+|---|---|
+| **All-reduce** | Every GPU gets the full reduced result. For gradient synchronization, the reduction is typically a sum, with averaging handled by the training framework. |
+| **Reduce, then broadcast** | Reduce sends the combined result to one GPU. Broadcast sends that result to the others. The end result matches all-reduce, but the communication pattern is different. |
+| **Reduce-scatter** | Each GPU receives only its assigned slice of the reduced result. In sharded training, each GPU can use its gradient slice to update the weights it is responsible for. |
+| **All-gather** | Every GPU receives the pieces held by all the GPUs, without adding them together. A sharded model can use it to assemble the weights needed for a computation. |
+
+**Key Concept:** All-reduce describes the result, not how the data travels. **Ring** and **tree** are ways to implement it. A **reduce-scatter followed by an all-gather** can also produce an all-reduce result: the first operation reduces the data into slices, and the second distributes those reduced slices to everyone.
 
 If the model is too large for one GPU, **model parallelism** splits the model instead of the batch. **Tensor parallelism** divides the work within a layer across GPUs. **Pipeline parallelism** puts different groups of layers on different GPUs.
 
