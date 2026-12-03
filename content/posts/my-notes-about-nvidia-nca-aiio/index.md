@@ -36,9 +36,17 @@ A **CPU** is good at general-purpose work, control flow, and tasks that don't ha
 
 **Key Concept:** GPU memory **capacity** determines how much working data fits. Memory **bandwidth** determines how quickly that data can be read or written. On a discrete GPU, the weights in use normally reside in device memory, not on the disk where the model artifact is stored.
 
+## Weights, Tensors, and Gradients
+
+**Weights** are numbers the model learns during training and uses to make predictions. They are stored in **tensors**, which are arrays of numbers with a shape. A layer can store its weights in a matrix, for example. Inputs and gradients are also stored in tensors. The word *tensor* describes how the numbers are organized, not what they represent.
+
+The **loss** is the score training tries to minimize. A **gradient** measures how sensitive the loss is to small changes in the weights. There is one gradient value for each trainable weight, so the gradient tensor has the same shape as the corresponding weight tensor. **Backpropagation** computes those gradient values. It does not update the weights.
+
+The **optimizer** uses the gradients to update the numbers in the weight tensors. The model's code, architecture, and tensor shapes stay the same in a standard training step. The predictions can change because the weights have changed.
+
 ## Training versus Inference
 
-During **training**, the model makes a prediction, computes a loss, and uses backpropagation to calculate gradients. The optimizer then uses those gradients to update the weights. GPU memory has to hold more than the weights: activations, gradients, and optimizer state can all contribute to the memory footprint.
+**Training** runs the model to make predictions, then computes gradients and updates the weights. GPU memory has to hold more than the weights: activations, gradients, and optimizer state can all contribute to the memory footprint.
 
 During **inference**, the model uses its existing weights to produce a result. There is no backpropagation or optimizer update. For a serving workload, increasing batch size can improve throughput, but waiting to assemble a batch can increase request latency. If the requests are spending too long in that queue, reduce how long the server waits to form a batch. For an LLM, memory isn't just about whether the weights fit. The **KV cache** also grows with the context length and the number of active sequences.
 
@@ -70,8 +78,6 @@ For the visual inspection example, the flow is: **collect and split data → fin
 ## Why GPUs Need to Talk to Each Other
 
 In **data-parallel training**, GPUs exchange gradients to keep their copies of the model in sync. Each GPU processes a different slice of the same batch, so it computes gradients from different examples. If the GPUs updated their weights using only those local gradients, their model copies could diverge.
-
-A **gradient** tells the optimizer how a small change to each weight would affect the **loss**, the value the training process is trying to minimize. Backpropagation computes the gradients. The optimizer uses them to update the weights.
 
 **All-reduce** combines the local gradients from all GPUs and returns the full combined result to every GPU, so each copy can apply the same update.
 
