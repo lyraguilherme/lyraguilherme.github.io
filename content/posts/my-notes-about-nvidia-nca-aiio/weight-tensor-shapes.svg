@@ -1,36 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-labelledby="title desc">
-  <title id="title">Same six weights, two tensor shapes</title>
-  <desc id="desc">The left panel shows six weights in a one-dimensional list, shape (6,). The right panel shows the same values arranged in two rows and three columns, shape (2, 3). The grid is a matrix, a two-dimensional tensor.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300" role="img" aria-labelledby="title desc">
+  <title id="title">A weight matrix for one layer</title>
+  <desc id="desc">The layer has three inputs and two outputs. The three columns correspond to the inputs, and the two rows correspond to the outputs. The highlighted cell is the weight for input 2 when calculating output 1.</desc>
   <style>
     text { font-family: system-ui, sans-serif; text-anchor: middle; fill: #edf2f7; }
-    .heading { font-size: 25px; font-weight: 700; }
-    .label { font-size: 20px; font-weight: 650; }
+    .title { font-size: 25px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 650; }
     .note { font-size: 17px; fill: #b7c5d5; }
-    .value { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .value { font-size: 19px; }
     .cell { fill: #1a2939; stroke: #79c4f1; }
+    .highlight { fill: #1a2939; stroke: #b6e679; stroke-width: 2.5; }
+    .accent { fill: #c5ed91; }
   </style>
-  <rect width="640" height="300" rx="16" fill="#101822"/>
-  <text x="320" y="42" class="heading">Same six weights, two tensor shapes</text>
-  <g fill="#1a2939" stroke="#425b73">
-    <rect x="20" y="65" width="292" height="183" rx="12"/>
-    <rect x="328" y="65" width="292" height="183" rx="12"/>
+  <rect width="560" height="300" rx="16" fill="#101822"/>
+  <text x="280" y="39" class="title">A weight matrix for one layer</text>
+  <text x="280" y="66" class="note">3 inputs · 2 outputs</text>
+  <rect x="40" y="86" width="480" height="150" rx="12" fill="#1a2939" stroke="#425b73"/>
+  <g class="label">
+    <text x="217" y="116">Input 1</text><text x="313" y="116">Input 2</text><text x="409" y="116">Input 3</text>
+    <text x="111" y="155">Output 1</text><text x="111" y="204">Output 2</text>
   </g>
-  <text x="166" y="98" class="label">List · 1D tensor</text>
-  <text x="474" y="98" class="label">Matrix · 2D tensor</text>
   <g class="cell">
-    <rect x="35" y="145" width="42" height="34" rx="4"/><rect x="79" y="145" width="42" height="34" rx="4"/>
-    <rect x="123" y="145" width="42" height="34" rx="4"/><rect x="167" y="145" width="42" height="34" rx="4"/>
-    <rect x="211" y="145" width="42" height="34" rx="4"/><rect x="255" y="145" width="42" height="34" rx="4"/>
-    <rect x="398" y="127" width="48" height="34" rx="4"/><rect x="450" y="127" width="48" height="34" rx="4"/><rect x="502" y="127" width="48" height="34" rx="4"/>
-    <rect x="398" y="165" width="48" height="34" rx="4"/><rect x="450" y="165" width="48" height="34" rx="4"/><rect x="502" y="165" width="48" height="34" rx="4"/>
+    <rect x="176" y="129" width="82" height="39" rx="5"/><rect x="368" y="129" width="82" height="39" rx="5"/>
+    <rect x="176" y="178" width="82" height="39" rx="5"/><rect x="272" y="178" width="82" height="39" rx="5"/><rect x="368" y="178" width="82" height="39" rx="5"/>
   </g>
+  <rect x="272" y="129" width="82" height="39" rx="5" class="highlight"/>
   <g class="value">
-    <text x="56" y="167">0.2</text><text x="100" y="167">0.4</text><text x="144" y="167">0.1</text>
-    <text x="188" y="167">0.5</text><text x="232" y="167">0.3</text><text x="276" y="167">0.6</text>
-    <text x="422" y="149">0.2</text><text x="474" y="149">0.4</text><text x="526" y="149">0.1</text>
-    <text x="422" y="187">0.5</text><text x="474" y="187">0.3</text><text x="526" y="187">0.6</text>
+    <text x="217" y="155">0.2</text><text x="313" y="155" class="accent">0.4</text><text x="409" y="155">0.1</text>
+    <text x="217" y="204">0.5</text><text x="313" y="204">0.3</text><text x="409" y="204">0.6</text>
   </g>
-  <text x="166" y="227" class="note">6 values along one dimension</text>
-  <text x="474" y="227" class="note">2 rows × 3 columns</text>
-  <text x="320" y="279" class="note">Weights are the values. Tensor shape is their arrangement.</text>
+  <text x="280" y="264" class="note">Highlighted: the weight for Input 2 when</text>
+  <text x="280" y="285" class="note">calculating Output 1.</text>
 </svg>

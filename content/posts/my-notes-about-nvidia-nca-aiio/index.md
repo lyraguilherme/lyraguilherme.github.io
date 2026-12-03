@@ -38,9 +38,11 @@ A **CPU** is good at general-purpose work, control flow, and tasks that don't ha
 
 ## Weights, Tensors, and Gradients
 
-**Weights** are numbers the model learns during training and uses to make predictions. A **tensor** is an array of numbers organized in a specific shape. For example, a layer's weights can be arranged in rows and columns. That arrangement is a **matrix**, which is a two-dimensional tensor. The numbers in that tensor are weights, but other tensors can hold inputs or gradients.
+**Weights** are numbers the model learns during training and uses to make predictions. A **tensor** is an array of numbers organized in a specific shape. A **matrix** is a two-dimensional tensor: it arranges those numbers in rows and columns. Not all tensors contain weights; they can also contain inputs or gradients.
 
-![The same six example weights shown as a one-dimensional list and as a matrix with two rows and three columns. Both are tensors; the shape describes how the values are arranged.](weight-tensor-shapes.svg)
+For a **linear layer with three inputs and two outputs**, the weight matrix has one column per input and one row per output. To calculate an output, the layer uses the weights in that output's row. The shape keeps each weight matched to both the input it applies to and the output it helps calculate.
+
+![A weight matrix with one column per input and one row per output. The highlighted cell is the weight for Input 2 when calculating Output 1.](weight-tensor-shapes.svg)
 
 The **loss** is the score training tries to minimize. A **gradient** measures how sensitive the loss is to small changes in the weights. There is one gradient value for each trainable weight, so the gradient tensor has the same shape as the corresponding weight tensor. **Backpropagation** computes those gradient values. It does not update the weights.
 
