@@ -69,13 +69,11 @@ For the visual inspection example, the flow is: **collect and split data → fin
 
 ## Why GPUs Need to Talk to Each Other
 
-The **loss** measures how far the model's predictions are from the desired results. The **gradient** is the set of derivatives of the loss with respect to the model's weights. For each weight, the derivative tells how the loss would respond to a small increase in that weight. **Backpropagation** computes those derivatives; the **optimizer** uses them to decide how to update the weights. The gradient is not the update itself.
+In **data-parallel training**, GPUs exchange gradients to keep their copies of the model in sync. Each GPU processes a different slice of the same batch, so it computes gradients from different examples. If the GPUs updated their weights using only those local gradients, their model copies could diverge.
 
-With **data parallelism**, each GPU starts with the same weights but processes a different slice of the training batch. Each computes a **local gradient** from its own examples. If the GPUs process the same number of examples and each computes a mean loss, averaging their local gradients gives the gradient for the full batch.
+A **gradient** tells the optimizer how a small change to each weight would affect the **loss**, the value the training process is trying to minimize. Backpropagation computes the gradients. The optimizer uses them to update the weights.
 
-For example, suppose two GPUs compute local gradients of `+0.2` and `-0.6` for the same weight. A sum **all-reduce** returns `-0.4` to both GPUs. Dividing by two gives `-0.2` on both. With the same starting weights and optimizer state, both GPUs can now take the same optimizer step. This happens for the gradient tensors, not just one weight.
-
-**NCCL** is NVIDIA's library for GPU collectives. It moves and combines tensors; it doesn't compute the gradients or update the model. All-reduce is common when each GPU keeps a full model copy, but it isn't the only way to synchronize training.
+**All-reduce** combines the local gradients from all GPUs and returns the full combined result to every GPU, so each copy can apply the same update.
 
 | Collective | What each GPU gets |
 |---|---|
@@ -86,7 +84,7 @@ For example, suppose two GPUs compute local gradients of `+0.2` and `-0.6` for t
 
 **Key Concept:** All-reduce describes the result, not how the data travels. **Ring** and **tree** are ways to implement it. A **reduce-scatter followed by an all-gather** can also produce an all-reduce result: the first operation reduces the data into slices, and the second distributes those reduced slices to everyone.
 
-If the model is too large for one GPU, **model parallelism** splits the model instead of the batch. **Tensor parallelism** divides the work within a layer across GPUs. **Pipeline parallelism** puts different groups of layers on different GPUs.
+If the model is too large for one GPU, **model parallelism** splits the model instead of the batch. **Tensor parallelism** divides the work within a layer across GPUs. **Pipeline parallelism** puts different groups of layers on different GPUs. In both cases, GPUs communicate because part of the model needs results computed on another GPU.
 
 For **inference**, if the model already fits on one GPU and the goal is to serve more requests, run more copies of the service on additional GPUs. Each copy handles its own requests.
 
@@ -96,7 +94,7 @@ For **inference**, if the model already fits on one GPU and the goal is to serve
 | **InfiniBand** | Carries RDMA natively between GPU nodes on an InfiniBand fabric. A subnet manager discovers the topology and configures forwarding. |
 | **Ethernet with RoCEv2** | Carries RDMA between GPU nodes over UDP/IP on a routable Ethernet fabric. ECN signals congestion to endpoints; PFC, where deployed, pauses traffic per priority on a link. |
 | **GPUDirect RDMA** | Lets a compatible NIC read or write GPU memory directly, without staging the payload in host memory. It doesn't replace the fabric. |
-| **NCCL** | Provides the collective operations the application calls. It's a library, not an interconnect. |
+| **NCCL** | NVIDIA's library for GPU collectives. It moves and combines tensors; it doesn't compute gradients or update weights. |
 
 If a job scales well inside one DGX H100 but spends more time in all-reduce after adding servers, start with the **scale-out path**. Check which interfaces and transport NCCL selected before assuming the fabric is congested.
 
