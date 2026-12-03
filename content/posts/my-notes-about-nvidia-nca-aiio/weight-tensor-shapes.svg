@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300" role="img" aria-labelledby="title desc">
+  <title id="title">A weight matrix for one layer</title>
+  <desc id="desc">The layer has three inputs and two outputs. The three columns correspond to the inputs, and the two rows correspond to the outputs. The highlighted cell is the weight for input 2 when calculating output 1.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; text-anchor: middle; fill: #edf2f7; }
+    .title { font-size: 25px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 650; }
+    .note { font-size: 17px; fill: #b7c5d5; }
+    .value { font-size: 19px; }
+    .cell { fill: #1a2939; stroke: #79c4f1; }
+    .highlight { fill: #1a2939; stroke: #b6e679; stroke-width: 2.5; }
+    .accent { fill: #c5ed91; }
+  </style>
+  <rect width="560" height="300" rx="16" fill="#101822"/>
+  <text x="280" y="39" class="title">A weight matrix for one layer</text>
+  <text x="280" y="66" class="note">3 inputs · 2 outputs</text>
+  <rect x="40" y="86" width="480" height="150" rx="12" fill="#1a2939" stroke="#425b73"/>
+  <g class="label">
+    <text x="217" y="116">Input 1</text><text x="313" y="116">Input 2</text><text x="409" y="116">Input 3</text>
+    <text x="111" y="155">Output 1</text><text x="111" y="204">Output 2</text>
+  </g>
+  <g class="cell">
+    <rect x="176" y="129" width="82" height="39" rx="5"/><rect x="368" y="129" width="82" height="39" rx="5"/>
+    <rect x="176" y="178" width="82" height="39" rx="5"/><rect x="272" y="178" width="82" height="39" rx="5"/><rect x="368" y="178" width="82" height="39" rx="5"/>
+  </g>
+  <rect x="272" y="129" width="82" height="39" rx="5" class="highlight"/>
+  <g class="value">
+    <text x="217" y="155">0.2</text><text x="313" y="155" class="accent">0.4</text><text x="409" y="155">0.1</text>
+    <text x="217" y="204">0.5</text><text x="313" y="204">0.3</text><text x="409" y="204">0.6</text>
+  </g>
+  <text x="280" y="264" class="note">Highlighted: the weight for Input 2 when</text>
+  <text x="280" y="285" class="note">calculating Output 1.</text>
+</svg>
