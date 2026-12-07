@@ -52,7 +52,9 @@ The **optimizer** uses the gradients to update the numbers in the weight tensors
 
 **Training** runs the model to make predictions, then computes gradients and updates the weights. Training also keeps intermediate layer results, called **activations**, for backpropagation. Activations, gradients, and the values the optimizer keeps between updates (**optimizer state**) can all take up GPU memory in addition to the weights.
 
-During **inference**, the model uses its existing weights to produce a result. There is no backpropagation or optimizer update. Processing more requests together can improve throughput, but waiting to form a batch adds latency. If batch formation is the source of the delay, shorten the time allowed to form a batch. If requests are waiting because all model instances are already busy, add serving capacity instead.
+During **inference**, the model uses its existing weights to produce a result. There is no backpropagation or optimizer update. Processing more requests together can improve throughput, but waiting to form a batch adds latency.
+
+**Key Concept:** If requests wait for a **batch to form**, shorten the batch formation delay. If requests wait because **all model instances are busy**, add serving capacity. When the model fits on one GPU, additional GPUs can run separate copies of the service, each handling its own requests.
 
 When a **large language model (LLM)** generates text, it processes small pieces of text called **tokens**. The **KV cache** stores intermediate results for earlier tokens, called keys and values, so the model can reuse them when generating the next token. The cache uses more memory as sequences get longer or more requests run at once.
 
@@ -75,7 +77,9 @@ When a **large language model (LLM)** generates text, it processes small pieces 
 | **DeepStream** | Provides streaming video analytics pipelines. |
 | **DOCA** | Provides the framework and APIs for developing accelerated infrastructure services on BlueField DPUs. |
 
-For the visual inspection example, the flow is: **collect and split data → fine-tune in a framework → evaluate on held-out data → optimize and serve → monitor**. Save **training checkpoints** along the way. A checkpoint intended for resuming training preserves the model weights and optimizer state; a container image packages the software, and an inference artifact is for serving. They aren't interchangeable.
+For the visual inspection example, the flow is: **collect and split data → fine-tune in a framework → evaluate on held-out data → optimize and serve → monitor**.
+
+**Key Concept:** A **training checkpoint** saves model weights and optimizer state so training can resume after an interruption. A **container image** packages the application and its dependencies. An **inference artifact** is the model in a form the serving runtime can load. They aren't interchangeable.
 
 ------
 
@@ -94,21 +98,26 @@ In **data-parallel training**, GPUs exchange gradients to keep their copies of t
 | **Reduce-scatter** | Each GPU receives only its assigned slice of the reduced result. In sharded training, each GPU can use its gradient slice to update the weights it is responsible for. |
 | **All-gather** | Every GPU receives the pieces held by all the GPUs, without adding them together. A sharded model can use it to assemble the weights needed for a computation. |
 
+**NCCL** is NVIDIA's library for GPU collectives. It moves and combines tensors; it doesn't compute gradients or update weights.
+
 **Key Concept:** All-reduce describes the result, not how the data travels. **Ring** and **tree** are ways to implement it. A **reduce-scatter followed by an all-gather** can also produce an all-reduce result: the first operation reduces the data into slices, and the second distributes those reduced slices to everyone.
 
 If the model is too large for one GPU, **model parallelism** splits the model instead of the batch. **Tensor parallelism** divides the work within a layer across GPUs. **Pipeline parallelism** puts different groups of layers on different GPUs. In both cases, GPUs communicate because part of the model needs results computed on another GPU.
 
-For **inference**, if the model already fits on one GPU and the goal is to serve more requests, run more copies of the service on additional GPUs. Each copy handles its own requests.
+## Scale-Up and Scale-Out Fabrics
 
 In a DGX H100 cluster, **scale-up** connects GPUs within a server, while **scale-out** connects servers. **Remote Direct Memory Access (RDMA)** lets network adapters transfer data directly between systems' memory without either CPU copying the payload.
 
 | Component | What it does |
 |---|---|
 | **NVLink / NVSwitch** | NVLink connects GPUs; NVSwitch switches NVLink traffic across a scale-up domain. In a DGX H100, that domain is inside the server. |
-| **InfiniBand** | Carries RDMA natively between GPU nodes on an InfiniBand fabric. A subnet manager discovers the topology and configures forwarding. |
-| **Ethernet with RoCEv2** | Version 2 of **RDMA over Converged Ethernet (RoCE)** carries RDMA over UDP/IP so it can cross routed networks. **Explicit Congestion Notification (ECN)** marks packets so endpoints can react to congestion. **Priority Flow Control (PFC)**, where deployed, lets a receiver ask its link partner to pause a specific traffic priority. |
+| **InfiniBand** | Carries RDMA natively between nodes on a dedicated fabric. The **Subnet Manager (SM)** discovers devices, calculates paths, and configures the switches' forwarding tables. |
+| **Ethernet with RoCE** | **RDMA over Converged Ethernet (RoCE)** carries RDMA over Ethernet. **RoCEv1** stays at Layer 2, while **RoCEv2** carries RDMA over UDP/IP and can cross routed networks. |
+| **Explicit Congestion Notification (ECN)** | Marks packets so endpoints can react to congestion without waiting for packet loss. |
+| **Priority Flow Control (PFC)** | When a receive buffer reaches its configured threshold, the receiver asks its directly connected sender to temporarily pause traffic for that priority, not the whole link. |
 | **GPUDirect RDMA** | Lets a compatible NIC read or write GPU memory directly, without staging the payload in host memory. It doesn't replace the fabric. |
-| **NCCL** | NVIDIA's library for GPU collectives. It moves and combines tensors; it doesn't compute gradients or update weights. |
+
+An existing Ethernet fabric still needs enough bandwidth and appropriate congestion controls for RoCE traffic.
 
 If a job scales well inside one DGX H100 but spends more time in all-reduce after adding servers, start with the **scale-out path**. Check which interfaces and transport NCCL selected before assuming the fabric is congested.
 
@@ -123,11 +132,13 @@ When several GPU servers train on a shared dataset, the model and its training s
 | **In-band management network** | OS access, provisioning traffic, and host-level services. |
 | **Out-of-band management network** | A separate path to the **BMC** for hardware status, remote console, and power control, even when the host OS is down. |
 
-**InfiniBand** is an option for a dedicated high-performance computing or AI fabric. For Ethernet, **RoCEv1** stays at Layer 2, while **RoCEv2** can cross routed networks. An existing Ethernet fabric still needs enough bandwidth and appropriate congestion controls for the workload.
-
 A **nonblocking leaf-spine** design has enough aggregate uplink capacity for concurrent transfers between racks. An individual link can still get congested if traffic is unevenly distributed. If the servers can send more traffic than the uplinks can carry in aggregate, the uplinks are **oversubscribed**. For example, **800 Gbps** of server-facing bandwidth and **400 Gbps** of uplink bandwidth gives a **2:1** ratio.
 
-**BlueField DPU** offloads infrastructure work such as virtual networking, storage, or security functions from the host CPU. Its embedded Arm cores can run infrastructure software. That isn't the same job as the GPU, which does the model computation, or GPUDirect RDMA, which changes the payload's data path.
+## BlueField DPU
+
+The **BlueField DPU** offloads infrastructure work such as virtual networking, storage, or security functions from the host CPU. Its **embedded Arm cores** run infrastructure control software on the DPU. **DOCA** provides the APIs and libraries used to build those services; it isn't the hardware that runs them.
+
+The GPU performs the model computation. **GPUDirect RDMA** changes how data reaches GPU memory. Neither serves the same role as the DPU.
 
 ## Power, Cooling, and Where to Run It
 
@@ -188,7 +199,14 @@ Choose based on what the workload needs: a whole device, a hardware-isolated sli
 
 ## Scheduling and Cluster Management
 
-**Slurm** queues jobs and allocates resources such as GPUs, CPU, and memory. A job can be **pending** while it waits for enough resources, a reservation, or another scheduling condition. **Kubernetes** schedules pods and reconciles the desired state of applications. Both can run training workloads; the distinction is how they manage jobs and services, not a strict training-versus-inference split.
+Slurm and Kubernetes can both run GPU training workloads. They schedule different units and neither requires the other.
+
+| Component | What it schedules | What it does |
+|---|---|---|
+| **Slurm** | Jobs | Queues jobs, allocates requested resources such as GPUs, CPU cores, and memory, and launches the jobs on the assigned nodes. |
+| **Kubernetes** | Pods | Places pods on nodes that can meet their resource requests. A Kubernetes Job creates the pods that run a task to completion. |
+
+**Key Concept:** A Slurm job is **`PENDING`** when it has been submitted but hasn't started, for example because the requested GPUs aren't available. It is **`RUNNING`** once resources are allocated and the job is executing. The GPU count tells Slurm how many GPUs to allocate, not how the training framework should split the work. See [Slurm job state codes](https://slurm.schedmd.com/job_state_codes.html) for other states.
 
 Containers package the application and its dependencies, but a GPU container still needs a **compatible GPU driver on the host** and a runtime integration such as the **NVIDIA Container Toolkit**. At the fleet level, tools such as **Base Command Manager** help provision and manage nodes. That isn't the same as the BMC's access to one physical server.
 
@@ -196,8 +214,21 @@ Containers package the application and its dependencies, but a GPU container sti
 |---|---|
 | **NVIDIA Kubernetes device plugin** | Advertises `nvidia.com/gpu` so pods can request GPUs. |
 | **NVIDIA GPU Operator** | Deploys and manages GPU software components in Kubernetes, including drivers, the device plugin, and telemetry. |
-| **DCGM** | Provides GPU health checks, diagnostics, and metrics. |
+
+## GPU Monitoring and Diagnostics
+
+Use monitoring to see what a GPU reports over time. Use active diagnostics to test whether the GPU functions before returning it to service.
+
+| Component | What it does |
+|---|---|
+| **`nvidia-smi`** | Shows GPU utilization, memory use, temperature, power, and clocks on a host. |
+| **NVIDIA Data Center GPU Manager (DCGM)** | Provides GPU health checks, metrics, and active diagnostics. |
 | **DCGM Exporter** | Exposes GPU metrics for Prometheus to scrape. |
+| **Prometheus** | Collects metrics over time so they can be compared across GPUs and nodes. |
+
+Record the **GPU UUID** with metrics and errors. It identifies the same GPU across records even if its device index changes. Check for **ECC memory errors** and **Xid events** reported by the NVIDIA driver, and consult the documented recovery action.
+
+**Key Concept:** If a node is idle or drained and needs to be validated before returning to service, run **active diagnostics** that exercise GPU compute and device memory. Monitoring counters alone don't test those paths.
 
 ## Troubleshooting from the Symptom
 
@@ -207,11 +238,9 @@ Containers package the application and its dependencies, but a GPU container sti
 | **Input pipeline** | GPUs go idle between batches. | Check CPU preprocessing, data loader timings, and storage throughput before assuming the GPU is slow. |
 | **Compute fabric** | Training slows after adding nodes. | Check whether time in collectives went up. Compare with a single-node run and verify the inter-node transport, link health, and congestion. |
 | **GPU cooling and power** | Throughput drops after sustained load. | Check **temperature** and whether the GPU reports a **thermal clock limit**. If the reported reason is a power limit instead, compare power draw in **watts** with the configured cap. |
-| **GPU hardware** | A GPU may be faulty. | Track the device by **GPU UUID**, not its changing index. Check for **ECC memory errors** and **Xid events** (GPU errors reported by the NVIDIA driver), then consult the documented recovery action. Run active diagnostics on an idle or drained node before returning it to service. |
+| **GPU hardware** | A GPU may be faulty. | Correlate errors by GPU UUID and validate the affected GPU with active diagnostics before returning it to service. |
 
-Use `nvidia-smi` to check utilization, memory usage, temperature, power, and clocks on one host. At cluster scale, **DCGM Exporter** exposes GPU metrics for **Prometheus** to collect and compare across nodes over time. Match the time of the application slowdown with changes in GPU and fabric metrics before deciding which resource is holding up the job.
-
-**Key Concept:** Monitoring tells you what happened. It doesn't save the training run. **Periodic checkpoints** let you resume from the last saved point after a node fails instead of repeating the entire job.
+Match the time of the application slowdown with changes in GPU and fabric metrics before deciding which resource is holding up the job.
 
 ------
 
